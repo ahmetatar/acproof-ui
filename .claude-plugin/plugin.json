@@ -1,0 +1,5 @@
+{
+  "name": "fw-ui",
+  "version": "1.0.0",
+  "description": "feature-workflow's ui extension: the ui skill, which sets up how the evaluator starts and drives the app's screens, with the UI stack contracts. Needs the feature-workflow plugin and, in the project, fw ext add ui."
+}
