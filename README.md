@@ -14,6 +14,6 @@ writes `"ui": { "version": "<installed>" }` into `.acproof/config.json` and adds
 `REFERENCES.md`; `acproof notes <skill or agent>` prints what it adds to the setup and spec skills, the spec reviewer
 and the evaluator. CI installs the same version next to acproof (`acproof ext packages`).
 
-Tests: `npm test`, against a checkout of acproof in `../acproof` or `ACPROOF_ROOT`. A release is a tag `v<version>`
-matching `package.json` and `.claude-plugin/plugin.json`: `.github/workflows/release.yml` runs the tests, publishes
-`@acproof/ui` to npm and creates the GitHub release.
+Tests: `npm test`, against a checkout of acproof in `../acproof` or `ACPROOF_ROOT`. Changes go under "Unreleased" in
+`CHANGELOG.md`. A release is `gh workflow run bump.yml`: it takes the version from that section, runs the tests, pushes
+the tag `v<version>`, publishes `@acproof/ui` to npm and creates the GitHub release.
