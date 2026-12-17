@@ -1,0 +1,103 @@
+# The e2e layer of the Node web stacks
+
+`react-web.md`, `angular-web.md` and `next-web.md` share this. Each one gives its own `<port>` and `<serve>`, the command
+that serves the app in development (`npm run dev -- --port <port>` and so on). Every AC is `e2e`, and Playwright Test
+runs it in Chromium. An AC about an endpoint uses Playwright's `request` fixture in the same kind of test.
+
+## Layout
+
+```
+e2e/
+  playwright.config.ts      the AC tests' runner config (below); every Run names it
+  strict-reporter.ts        fails a run that skipped a test or ran none (below)
+  helpers/                  helpers and fixtures the AC tests share
+  acceptance/<feature>/<name>.spec.ts   one AC test each; only fw runs them
+```
+
+`test-results/` (Playwright's output, kept out of `e2e/`) goes in `.gitignore`. The app's own tsconfig, linter and
+unit test runner never include `e2e/`. An AC test drives the page by `data-testid` and imports nothing from the app.
+
+`e2e/playwright.config.ts`, with the stack's `<port>` and `<serve>`:
+
+```ts
+import { defineConfig, devices } from '@playwright/test';
+
+// The AC tests' runner config: every Run passes it (-c e2e/playwright.config.ts), so no config outside e2e/ is read.
+// The tests start their own app on this port, apart from the one Start in REFERENCES.md runs.
+const port = <port>;
+
+export default defineConfig({
+  testDir: './acceptance',
+  outputDir: '../test-results',
+  reporter: [['list'], ['./strict-reporter.ts']],
+  forbidOnly: true,
+  retries: 0,
+  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: `<serve>`,
+    url: `http://localhost:${port}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
+```
+
+`e2e/strict-reporter.ts`:
+
+```ts
+import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/test/reporter';
+
+/**
+ * Fails the run unless a test ran and every test passed. Playwright passes a run whose tests were skipped
+ * (test.skip, test.fixme); fw needs the exit code to say the AC's tests ran and passed.
+ */
+export default class StrictReporter implements Reporter {
+  private passed = 0;
+  private notPassed = 0;
+
+  onTestEnd(_test: TestCase, result: TestResult) {
+    if (result.status === 'passed') this.passed++;
+    else this.notPassed++;
+  }
+
+  onEnd(result: FullResult) {
+    if (result.status === 'passed' && (this.passed === 0 || this.notPassed > 0)) {
+      console.error(`strict-reporter: ${this.passed} passed, ${this.notPassed} skipped or not run: the run fails`);
+      return { status: 'failed' as const };
+    }
+  }
+}
+```
+
+## Gates and AC tests
+
+`@playwright/test` is a devDependency at an exact version. `testRoots`: `["e2e"]`. `runTarget`: `"{path}"`.
+`watchPaths`: `[]`. `regression`: `[]` (CI runs the done features' AC tests).
+
+An AC's Run is `node_modules/.bin/playwright test -c e2e/playwright.config.ts e2e/acceptance/<feature>/<name>.spec.ts`.
+It calls the binary, not `npx` or an npm script, so no `package.json` script or `.npmrc` stands in for it. A
+`playwright.config.ts` at the root is never read. Its exit code: 0 when the tests passed; 1 for a failing assertion,
+a test that does not load, a missing file, a file with no test, a skipped or `fixme` test (the reporter; Playwright
+alone exits 0 there), and a test that ends its worker process.
+
+No gate builds, type-checks or runs `e2e/`: an approved feature's AC tests fail until it is built, and a gate that ran
+them would fail every other feature too (`fw approve` refuses such a gate). A linter that only reads them may cover
+them.
+
+## REFERENCES.md
+
+- Build: `npm ci && npx playwright install chromium`, then the stack's build.
+- Start: the stack's serve command on its own port (not the tests' one), ready when `curl -fsS localhost:<port>/`
+  answers 200.
+- Drive: base URL, seed data and test accounts. Playwright from the project folder:
+  `node --input-type=module -e "import { chromium } from '@playwright/test'; …"`. Find elements by `data-testid` and
+  read their text or `page.locator('body').ariaSnapshot()` (the accessibility tree) rather than screenshots. An e2e
+  AC's own test: its Run.
+- Stop: SIGTERM to the process Start ran (Ctrl-C).
+
+## CI
+
+In `ci.fw.yml`: `actions/setup-node` with `node-version-file: package.json` (it reads `engines.node`), then
+`npm ci && npx playwright install --with-deps chromium`. One job until the e2e tests outgrow it (fw's
+`docs/reference.md`, "Parallel CI parts").

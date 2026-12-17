@@ -37,7 +37,7 @@ const extension = {
   summary: 'UI verification: the evaluator starts the app and drives its screens (simulator, browser)',
 
   notes: {
-    setup: `The product has screens a user drives. The ui skill sets up how the evaluator starts and drives them (REFERENCES.md: Start, Drive, Stop, and the tools) and holds the UI stacks' contracts (iOS). A design system is the design extension (fw ext add design).`,
+    setup: `The product has screens a user drives. The ui skill sets up how the evaluator starts and drives them (REFERENCES.md: Start, Drive, Stop, and the tools) and holds the UI stacks' contracts (iOS; React, Angular, Next.js and ASP.NET Core MVC web apps). A design system is the design extension (fw ext add design).`,
     spec: `Anything a user sees is an e2e AC that drives the screen, with the accessibility identifiers (or data-testid) the Contracts section names.`,
     'spec-reviewer': `Screens: an e2e AC whose test does not drive the real screen, or relies on an element the Contracts section does not name by its accessibility identifier or data-testid.`,
     evaluator: `The product has screens. For an e2e AC, and wherever the test leaves doubt, start the app and drive its screens exactly as REFERENCES.md's Start, Drive and Stop say, with the tools it names (a simulator, a browser), and see the Then on the screen of the running app. Prefer the accessibility tree or the page text over screenshots. Stop every app and simulator session you started.`,
