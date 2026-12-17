@@ -11,7 +11,7 @@ e2e/
   playwright.config.ts      the AC tests' runner config (below); every Run names it
   strict-reporter.ts        fails a run that skipped a test or ran none (below)
   helpers/                  helpers and fixtures the AC tests share
-  acceptance/<feature>/<name>.spec.ts   one AC test each; only fw runs them
+  acceptance/<feature>/<name>.spec.ts   one AC test each; only acproof runs them
 ```
 
 `test-results/` (Playwright's output, kept out of `e2e/`) goes in `.gitignore`. The app's own tsconfig, linter and
@@ -50,7 +50,7 @@ import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/tes
 
 /**
  * Fails the run unless a test ran and every test passed. Playwright passes a run whose tests were skipped
- * (test.skip, test.fixme); fw needs the exit code to say the AC's tests ran and passed.
+ * (test.skip, test.fixme); acproof needs the exit code to say the AC's tests ran and passed.
  */
 export default class StrictReporter implements Reporter {
   private passed = 0;
@@ -82,7 +82,7 @@ a test that does not load, a missing file, a file with no test, a skipped or `fi
 alone exits 0 there), and a test that ends its worker process.
 
 No gate builds, type-checks or runs `e2e/`: an approved feature's AC tests fail until it is built, and a gate that ran
-them would fail every other feature too (`fw approve` refuses such a gate). A linter that only reads them may cover
+them would fail every other feature too (`acproof approve` refuses such a gate). A linter that only reads them may cover
 them.
 
 ## REFERENCES.md
@@ -98,6 +98,6 @@ them.
 
 ## CI
 
-In `ci.fw.yml`: `actions/setup-node` with `node-version-file: package.json` (it reads `engines.node`), then
-`npm ci && npx playwright install --with-deps chromium`. One job until the e2e tests outgrow it (fw's
+In `ci.acproof.yml`: `actions/setup-node` with `node-version-file: package.json` (it reads `engines.node`), then
+`npm ci && npx playwright install --with-deps chromium`. One job until the e2e tests outgrow it (acproof's
 `docs/reference.md`, "Parallel CI parts").

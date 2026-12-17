@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
  * tells it. Its ui skill sets that up and holds the contracts of the UI stacks.
  */
 
-/** What fw ext add ui puts into REFERENCES.md (before ## Limits) when it has no ## Drive section yet. */
+/** What acproof ext add ui puts into REFERENCES.md (before ## Limits) when it has no ## Drive section yet. */
 const SECTIONS = `
 ## Start
 
@@ -26,10 +26,10 @@ Playwright, simctl, adb. Prefer reading the accessibility tree or page text over
 \`\`\`
 `;
 
-/** The fw extension API it is written for. */
+/** The acproof extension API it is written for. */
 export const api = 1;
 
-/** The extension (it needs nothing of fw's sdk). */
+/** The extension (it needs nothing of acproof's sdk). */
 export default () => extension;
 
 const extension = {
@@ -37,7 +37,7 @@ const extension = {
   summary: 'UI verification: the evaluator starts the app and drives its screens (simulator, browser)',
 
   notes: {
-    setup: `The product has screens a user drives. The ui skill sets up how the evaluator starts and drives them (REFERENCES.md: Start, Drive, Stop, and the tools) and holds the UI stacks' contracts (iOS; React, Angular, Next.js and ASP.NET Core MVC web apps). A design system is the design extension (fw ext add design).`,
+    setup: `The product has screens a user drives. The ui skill sets up how the evaluator starts and drives them (REFERENCES.md: Start, Drive, Stop, and the tools) and holds the UI stacks' contracts (iOS; React, Angular, Next.js and ASP.NET Core MVC web apps). A design system is the design extension (acproof ext add design).`,
     spec: `Anything a user sees is an e2e AC that drives the screen, with the accessibility identifiers (or data-testid) the Contracts section names.`,
     'spec-reviewer': `Screens: an e2e AC whose test does not drive the real screen, or relies on an element the Contracts section does not name by its accessibility identifier or data-testid.`,
     evaluator: `The product has screens. For an e2e AC, and wherever the test leaves doubt, start the app and drive its screens exactly as REFERENCES.md's Start, Drive and Stop say, with the tools it names (a simulator, a browser), and see the Then on the screen of the running app. Prefer the accessibility tree or the page text over screenshots. Stop every app and simulator session you started.`,
@@ -46,7 +46,7 @@ const extension = {
   onAdd(project) {
     const rel = project.referencesPath;
     const text = project.read(rel);
-    if (text == null) return [`No ${rel}: fw init writes it; then add its Start, Drive and Stop (ui skill).`];
+    if (text == null) return [`No ${rel}: acproof init writes it; then add its Start, Drive and Stop (ui skill).`];
     if (/^## Drive\s*$/m.test(text)) return [`${rel} has its Drive section already: fill it with the ui skill.`];
     const limits = text.search(/^## Limits\s*$/m);
     const next = limits === -1 ? `${text.trimEnd()}\n${SECTIONS}` : `${text.slice(0, limits)}${SECTIONS.trimStart()}\n${text.slice(limits)}`;
