@@ -82,4 +82,4 @@ running server's PID). Stop it before running an AC test.
 `web-e2e.md`.
 
 Proven with Node 26.13, Next.js 16.5, React 19.3, TypeScript 5.9, ESLint 10.17, Vitest 5.1, Playwright 1.66
-(2026-12-17), locally, with no data store; the CI steps are not yet run on GitHub Actions.
+(2026-12-17), with no data store, CI on GitHub Actions `ubuntu-latest`.

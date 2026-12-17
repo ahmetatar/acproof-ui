@@ -166,4 +166,4 @@ In `ci.fw.yml`: `actions/setup-dotnet` with `global-json-file: global.json`, the
 One job until the e2e tests outgrow it.
 
 Proven with .NET SDK 10.0.405, xunit.v3.mtp-v2 3.2.2, Microsoft.AspNetCore.Mvc.Testing 10.0.16, Microsoft.Playwright
-1.66.0 (2026-12-17), locally, with no data store; the CI steps are not yet run on GitHub Actions.
+1.66.0 (2026-12-17), with no data store, CI on GitHub Actions `ubuntu-latest`.

@@ -74,4 +74,4 @@ runs. `testRoots`, `runTarget`, `watchPaths`, `regression`, the Run and its exit
 `web-e2e.md`.
 
 Proven with Node 26.13, Angular 22.3, angular-eslint 22.8, TypeScript 6.0, Vitest 5.1, Playwright 1.66
-(2026-12-17), locally; the CI steps are not yet run on GitHub Actions.
+(2026-12-17), CI on GitHub Actions `ubuntu-latest`.

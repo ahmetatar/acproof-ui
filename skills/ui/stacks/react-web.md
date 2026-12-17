@@ -78,4 +78,4 @@ project without it). `testRoots`, `runTarget`, `watchPaths`, `regression`, the R
 `web-e2e.md`.
 
 Proven with Node 26.13, React 19.3, Vite 8.4, TypeScript 7.0, oxlint 1.98, Vitest 5.1, Playwright 1.66
-(2026-12-17), locally; the CI steps are not yet run on GitHub Actions.
+(2026-12-17), CI on GitHub Actions `ubuntu-latest`.
