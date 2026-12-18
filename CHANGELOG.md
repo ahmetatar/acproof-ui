@@ -6,6 +6,14 @@ the fw-ui plugin, are in the git history.
 
 ## [Unreleased]
 
+### Added
+
+- Design snapshots: a web app with a Figma design checks its screens against it with
+  [ui-verify](https://github.com/ahmetatar/ui-verify) (`web-e2e.md`, Design snapshots; the ui skill). The spec's
+  Contracts names each frame's snapshot with the test ids checked against it, and `acproof lint` fails a snapshot that
+  does not exist, is not one, lies outside the test roots (approve would not lock it), or lacks one of those ids. The
+  notes tell spec, spec-reviewer and the evaluator (`ui-verify compare`; its exit 3 is not a pass).
+
 ## [2.0.0] - 2026-12-17
 
 ### Changed

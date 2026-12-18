@@ -14,6 +14,12 @@ writes `"ui": { "version": "<installed>" }` into `.acproof/config.json` and adds
 `REFERENCES.md`; `acproof notes <skill or agent>` prints what it adds to the setup and spec skills, the spec reviewer
 and the evaluator. CI installs the same version next to acproof (`acproof ext packages`).
 
+A web app with a Figma design checks its screens against it with
+[ui-verify](https://github.com/ahmetatar/ui-verify): the spec's Contracts names the frame's snapshot and the test ids
+checked against it (``- **Design:** `e2e/acceptance/login/design/desktop.json`: `login-card`, `login-button` ``),
+and `acproof lint` fails a snapshot that does not exist, lies outside the test roots or lacks one of those ids
+(`skills/ui/stacks/web-e2e.md`, Design snapshots).
+
 Tests: `npm test`, against a checkout of acproof in `../acproof` or `ACPROOF_ROOT`. Changes go under "Unreleased" in
 `CHANGELOG.md`. A release is `gh workflow run bump.yml`: it takes the version from that section, runs the tests, pushes
 the tag `v<version>`, publishes `@acproof/ui` to npm and creates the GitHub release.

@@ -22,3 +22,6 @@ export function makeRepo(options) {
   }));
   return repo;
 }
+
+/** acproof's spec.md for a feature whose AC-01 runs tests/<id>.sh; contracts: its Contracts section (line 14 on). */
+export const { specText } = helpers;

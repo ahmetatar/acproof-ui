@@ -85,6 +85,41 @@ No gate builds, type-checks or runs `e2e/`: an approved feature's AC tests fail 
 them would fail every other feature too (`acproof approve` refuses such a gate). A linter that only reads them may cover
 them.
 
+## Design snapshots
+
+When the product has a Figma design, the AC tests check its screens against it with
+[ui-verify](https://github.com/ahmetatar/ui-verify): `@acproof/ui-verify` is a devDependency at an exact version
+(`npm install --save-dev --save-exact @acproof/ui-verify`).
+
+- One Figma frame per viewport. Each element an AC checks has the marker `#<test id>` in its layer name
+  (`Primary CTA #login-button`): the same id as its `data-testid` and the spec's Contracts.
+- The snapshot is `e2e/acceptance/<feature>/design/<frame>.json`, made on a machine with a Figma token:
+  `FIGMA_TOKEN=… npx ui-verify figma snapshot --file <key> --node <frame id> --ids <test ids> --out <that path>`.
+  It is inside the test root, so `acproof approve` locks it with the tests. `FIGMA_TOKEN` is only on that machine;
+  never in the repository, and CI has none (the tests read the snapshot, never Figma).
+- Contracts names it with the ids checked against it, one line per frame:
+  ``- **Design:** `e2e/acceptance/login/design/desktop.json`: `login-card`, `login-button` ``. `acproof lint` fails
+  one that does not exist, is outside the test roots, or lacks one of those ids.
+- The AC's test sets the frame's viewport and checks the snapshot:
+
+```ts
+import { test } from '@playwright/test';
+import { expectLayout, expectNoLayoutDefects } from '@acproof/ui-verify';
+
+test('the login screen matches the design', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // the frame's size (the snapshot's "frame")
+  await page.goto('/login');
+  await expectLayout(page, 'e2e/acceptance/login/design/desktop.json', { only: ['login-card', 'login-button'] });
+  await expectNoLayoutDefects(page);
+});
+```
+
+The path is from the project folder, where the Run starts Playwright. A failure is a measured difference
+(`login-button box.width: 180, expected 160 ±3 (20 off)`); what ui-verify cannot read fails as inconclusive, so the
+test narrows it with `skip` (an image fill) rather than leaving it out; an overlap the design means goes in
+`expectNoLayoutDefects`'s `allowOverlap`. The design changed: a new snapshot is a change
+to the approved tests, as any test change is.
+
 ## REFERENCES.md
 
 - Build: `npm ci && npx playwright install chromium`, then the stack's build.
