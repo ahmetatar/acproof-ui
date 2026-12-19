@@ -1,5 +1,5 @@
 {
   "name": "acproof-ui",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "acproof's ui extension: the ui skill, which sets up how the evaluator starts and drives the app's screens, with the UI stack contracts. Needs the acproof plugin and, in the project, acproof ext add ui."
 }

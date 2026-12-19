@@ -6,6 +6,8 @@ the fw-ui plugin, are in the git history.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-19
+
 ### Added
 
 - Design snapshots: a web app with a Figma design checks its screens against it with
