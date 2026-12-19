@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { makeRepo, specText } from './acproof.js';
 
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+
 describe('the ui extension', () => {
   let repo;
   beforeEach(() => {
@@ -13,7 +15,7 @@ describe('the ui extension', () => {
   it('adds Start, Drive and Stop to REFERENCES.md, once', () => {
     const r = repo.acproof(['ext', 'add', 'ui']);
     assert.equal(r.code, 0, r.err);
-    assert.match(r.out, /^Turned on the ui extension 2\.0\.0[\s\S]*Added Start, Drive and Stop to docs\/features\/REFERENCES\.md/);
+    assert.match(r.out, new RegExp(`^Turned on the ui extension ${version.replaceAll('.', '\\.')}[\\s\\S]*Added Start, Drive and Stop to docs/features/REFERENCES\\.md`));
     const refs = repo.read('docs/features/REFERENCES.md');
     assert.match(refs, /## Exercise[\s\S]*## Start[\s\S]*## Drive[\s\S]*## Stop[\s\S]*## Limits/);
     repo.acproof(['ext', 'remove', 'ui']);
