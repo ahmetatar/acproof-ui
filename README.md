@@ -14,7 +14,7 @@ writes `"ui": { "version": "<installed>" }` into `.acproof/config.json` and adds
 `REFERENCES.md`; `acproof notes <skill or agent>` prints what it adds to the setup and spec skills, the spec reviewer
 and the evaluator. CI installs the same version next to acproof (`acproof ext packages`).
 
-A web app with a Figma design checks its screens against it with
+A web app with a Figma or Penpot design checks its screens against it with
 [ui-verify](https://github.com/ahmetatar/ui-verify): the spec's Contracts names the frame's snapshot and the test ids
 checked against it (``- **Design:** `e2e/acceptance/login/design/desktop.json`: `login-card`, `login-button` ``),
 and `acproof lint` fails a snapshot that does not exist, lies outside the test roots or lacks one of those ids

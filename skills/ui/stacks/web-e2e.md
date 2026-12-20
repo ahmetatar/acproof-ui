@@ -87,16 +87,23 @@ them.
 
 ## Design snapshots
 
-When the product has a Figma design, the AC tests check its screens against it with
-[ui-verify](https://github.com/ahmetatar/ui-verify): `@acproof/ui-verify` is a devDependency at an exact version
-(`npm install --save-dev --save-exact @acproof/ui-verify`).
+When the product has a Figma or Penpot design, the AC tests check its screens against it with
+[ui-verify](https://github.com/ahmetatar/ui-verify): `@acproof/ui-verify` 0.7.0 or later is a devDependency at an exact
+version (`npm install --save-dev --save-exact @acproof/ui-verify`). Snapshots are format version 2, which versions
+before 0.7.0 refuse.
 
-- One Figma frame per viewport. Each element an AC checks has the marker `#<test id>` in its layer name
-  (`Primary CTA #login-button`): the same id as its `data-testid` and the spec's Contracts.
-- The snapshot is `e2e/acceptance/<feature>/design/<frame>.json`, made on a machine with a Figma token:
-  `FIGMA_TOKEN=… npx ui-verify figma snapshot --file <key> --node <frame id> --ids <test ids> --out <that path>`.
-  It is inside the test root, so `acproof approve` locks it with the tests. `FIGMA_TOKEN` is only on that machine;
-  never in the repository, and CI has none (the tests read the snapshot, never Figma).
+- One frame (Figma) or board (Penpot) per viewport. Each element an AC checks has the marker `#<test id>` in its layer
+  name (`Primary CTA #login-button`): the same id as its `data-testid` and the spec's Contracts.
+- The snapshot is `e2e/acceptance/<feature>/design/<frame>.json`, made on a machine with the design tool's token:
+  - Figma: `FIGMA_TOKEN=… npx ui-verify figma snapshot --file <key> --node <frame id> --ids <test ids> --out <that path>`.
+    When the project keeps a W3C tokens file, add `--tokens <tokens.json>` so a failing color names its token; a file
+    that gives colors per mode (`"$value": { "light": …, "dark": … }`) also needs `--mode <the mode the frame is drawn in>`.
+  - Penpot: `PENPOT_TOKEN=… npx ui-verify penpot snapshot --link '<the board's "Copy link">' --ids <test ids> --out <that path>`
+    (`PENPOT_URL` for a self-hosted instance when ids are given without `--link`). Colors carry the Penpot tokens
+    applied to them; `--tokens` is Figma's only.
+
+  It is inside the test root, so `acproof approve` locks it with the tests. The token is only on that machine; never
+  in the repository, and CI has none (the tests read the snapshot, never the design tool).
 - Contracts names it with the ids checked against it, one line per frame:
   ``- **Design:** `e2e/acceptance/login/design/desktop.json`: `login-card`, `login-button` ``. `acproof lint` fails
   one that does not exist, is outside the test roots, or lacks one of those ids.

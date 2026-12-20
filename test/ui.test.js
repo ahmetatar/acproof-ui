@@ -35,7 +35,7 @@ describe('the ui extension', () => {
     repo.acproof(['ext', 'add', 'ui']);
     assert.match(repo.acproof(['notes', 'spec']).out, /\*\*Design:\*\* then the snapshot's path and the test ids[\s\S]*expectLayout and expectNoLayoutDefects/);
     assert.match(repo.acproof(['notes', 'spec-reviewer']).out, /matches the design while Contracts names no snapshot/);
-    assert.match(repo.acproof(['notes', 'evaluator']).out, /npx ui-verify compare --url <the screen's URL> --snapshot <file>.*exit 3 \(inconclusive\) is not a pass/);
+    assert.match(repo.acproof(['notes', 'evaluator']).out, /npx ui-verify compare --url <the screen's URL> --snapshot <file>.*exit 3 \(inconclusive\) is not a pass.*ui-verify figma image .*advice, never a pass or fail/);
   });
 });
 
@@ -68,7 +68,7 @@ describe('design snapshots in a spec', () => {
   it('fails an id the snapshot does not have, at its position', () => {
     const r = lint(`- **Design:** \`${PATH}\`: \`login-card\`, \`signup-button\``);
     assert.equal(r.code, 1);
-    assert.match(r.out + r.err, new RegExp(`14:64 checks \`signup-button\` against \`${PATH}\`, which does not have it \\(its Figma layer needs the marker #signup-button, then a new snapshot\\)`));
+    assert.match(r.out + r.err, new RegExp(`14:64 checks \`signup-button\` against \`${PATH}\`, which does not have it \\(its layer in the design needs the marker #signup-button, then a new snapshot\\)`));
     assert.doesNotMatch(r.out + r.err, /`login-card` against/);
   });
 
@@ -76,7 +76,7 @@ describe('design snapshots in a spec', () => {
     repo.rm(PATH);
     const r = lint(`**Design:** \`${PATH}\`: \`login-card\``);
     assert.equal(r.code, 1);
-    assert.match(r.out + r.err, new RegExp(`14:13 names the design snapshot \`${PATH}\`, which does not exist \\(ui-verify figma snapshot writes it\\)`));
+    assert.match(r.out + r.err, new RegExp(`14:13 names the design snapshot \`${PATH}\`, which does not exist \\(ui-verify figma snapshot or penpot snapshot writes it\\)`));
     repo.write('tests/login.sh', 'grep -q on feature.txt\n'); // fails until built, as approve wants
     const a = repo.acproof(['approve', 'login']);
     assert.notEqual(a.code, 0);
@@ -145,6 +145,15 @@ describe('design snapshots in a spec', () => {
     assert.equal(r.code, 1);
     assert.match(r.err, /15:51 checks `login-button` against `tests\/login\/design\/mobile\.json`/);
     assert.doesNotMatch(r.err, /desktop\.json/);
+  });
+
+  it('takes a version 2 snapshot from Penpot as it takes a Figma one', () => {
+    // ui-verify's test/fixtures/snapshots/penpot-login-desktop.recorded.json, read from a real Penpot board.
+    repo.write(PATH, readFileSync(new URL('./fixtures/penpot-login-desktop.json', import.meta.url), 'utf8'));
+    assert.equal(lint(`**Design:** \`${PATH}\`: \`login-card\`, \`login-button\``).code, 0);
+    const r = lint(`**Design:** \`${PATH}\`: \`signup-button\``);
+    assert.equal(r.code, 1);
+    assert.match(r.err, /checks `signup-button` against `tests\/login\/design\/desktop\.json`, which does not have it/);
   });
 
   it('leaves a project without the ui extension alone', () => {

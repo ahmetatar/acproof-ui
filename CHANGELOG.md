@@ -6,6 +6,21 @@ the fw-ui plugin, are in the git history.
 
 ## [Unreleased]
 
+### Added
+
+- Design snapshots from Penpot: `web-e2e.md`, the ui skill and the notes take a Penpot board as they take a Figma
+  frame (`ui-verify penpot snapshot`, `PENPOT_TOKEN`). `acproof lint` checks a Penpot snapshot as it checks a Figma one.
+- A Figma snapshot takes the project's W3C tokens file with `--tokens` (and `--mode` for a file with colors per mode,
+  as acproof-design writes it), so a failing color names its token.
+- The evaluator note names `ui-verify figma image`, to look at the design beside the running page; advice, never a
+  pass or fail.
+
+### Changed
+
+- `web-e2e.md` asks for `@acproof/ui-verify` 0.7.0 or later: its snapshots are format version 2, which earlier
+  versions refuse.
+- `acproof lint`'s messages for a missing snapshot or id no longer name Figma alone.
+
 ## [2.1.0] - 2026-12-19
 
 ### Added

@@ -44,10 +44,10 @@ const extension = {
   summary: 'UI verification: the evaluator starts the app and drives its screens (simulator, browser)',
 
   notes: {
-    setup: `The product has screens a user drives. The ui skill sets up how the evaluator starts and drives them (REFERENCES.md: Start, Drive, Stop, and the tools) and holds the UI stacks' contracts (iOS; React, Angular, Next.js and ASP.NET Core MVC web apps). A design system is the design extension (acproof ext add design). A web app with a Figma design checks its screens against it with ui-verify (the ui skill; web-e2e.md, Design snapshots).`,
-    spec: `Anything a user sees is an e2e AC that drives the screen, with the accessibility identifiers (or data-testid) the Contracts section names. A screen with a Figma design: Contracts has a line per frame, **Design:** then the snapshot's path and the test ids checked against it, each in backticks (\`e2e/acceptance/<feature>/design/<frame>.json\`: \`login-card\`, \`login-button\`), and the AC's test calls ui-verify's expectLayout and expectNoLayoutDefects with that snapshot. acproof lint fails a snapshot that does not exist, lies outside the test roots, or lacks a test id the line checks.`,
+    setup: `The product has screens a user drives. The ui skill sets up how the evaluator starts and drives them (REFERENCES.md: Start, Drive, Stop, and the tools) and holds the UI stacks' contracts (iOS; React, Angular, Next.js and ASP.NET Core MVC web apps). A design system is the design extension (acproof ext add design). A web app with a Figma or Penpot design checks its screens against it with ui-verify (the ui skill; web-e2e.md, Design snapshots).`,
+    spec: `Anything a user sees is an e2e AC that drives the screen, with the accessibility identifiers (or data-testid) the Contracts section names. A screen with a Figma or Penpot design: Contracts has a line per frame, **Design:** then the snapshot's path and the test ids checked against it, each in backticks (\`e2e/acceptance/<feature>/design/<frame>.json\`: \`login-card\`, \`login-button\`), and the AC's test calls ui-verify's expectLayout and expectNoLayoutDefects with that snapshot. acproof lint fails a snapshot that does not exist, lies outside the test roots, or lacks a test id the line checks.`,
     'spec-reviewer': `Screens: an e2e AC whose test does not drive the real screen, or relies on an element the Contracts section does not name by its accessibility identifier or data-testid. Design: an AC that says a screen matches the design while Contracts names no snapshot for it, or an element its test checks against the design that the Design line does not list.`,
-    evaluator: `The product has screens. For an e2e AC, and wherever the test leaves doubt, start the app and drive its screens exactly as REFERENCES.md's Start, Drive and Stop say, with the tools it names (a simulator, a browser), and see the Then on the screen of the running app. Prefer the accessibility tree or the page text over screenshots. Stop every app and simulator session you started. A screen with a design snapshot (the Design line in Contracts), where the test leaves doubt: \`npx ui-verify compare --url <the screen's URL> --snapshot <file>\` against the running app. Exit 1 lists measured differences; exit 3 (inconclusive) is not a pass.`,
+    evaluator: `The product has screens. For an e2e AC, and wherever the test leaves doubt, start the app and drive its screens exactly as REFERENCES.md's Start, Drive and Stop say, with the tools it names (a simulator, a browser), and see the Then on the screen of the running app. Prefer the accessibility tree or the page text over screenshots. Stop every app and simulator session you started. A screen with a design snapshot (the Design line in Contracts), where the test leaves doubt: \`npx ui-verify compare --url <the screen's URL> --snapshot <file>\` against the running app. Exit 1 lists measured differences; exit 3 (inconclusive) is not a pass. To look at the design beside the running page: \`npx ui-verify figma image --file <key> --node <frame id> --out <png>\` (needs FIGMA_TOKEN); it is advice, never a pass or fail.`,
   },
 
   specProblems(project, spec, text) {
@@ -62,7 +62,7 @@ const extension = {
       if (!ref.ids.length) problems.push(`${at} names the design snapshot \`${ref.path}\` without the test ids checked against it (\`${ref.path}\`: \`<test id>\`, ...)`);
       const json = project.read(ref.path);
       if (json == null) {
-        problems.push(`${at} names the design snapshot \`${ref.path}\`, which does not exist (ui-verify figma snapshot writes it)`);
+        problems.push(`${at} names the design snapshot \`${ref.path}\`, which does not exist (ui-verify figma snapshot or penpot snapshot writes it)`);
         continue;
       }
       let elements;
@@ -78,7 +78,7 @@ const extension = {
       }
       for (const id of ref.ids) {
         if (!Object.hasOwn(elements, id.name)) {
-          problems.push(`${id.line}:${id.column} checks \`${id.name}\` against \`${ref.path}\`, which does not have it (its Figma layer needs the marker #${id.name}, then a new snapshot)`);
+          problems.push(`${id.line}:${id.column} checks \`${id.name}\` against \`${ref.path}\`, which does not have it (its layer in the design needs the marker #${id.name}, then a new snapshot)`);
         }
       }
     }
