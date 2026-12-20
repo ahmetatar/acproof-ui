@@ -1,6 +1,6 @@
 {
   "name": "@acproof/ui",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "acproof's ui extension: the evaluator starts the app and drives its screens (simulator, browser).",
   "keywords": [
     "acproof",

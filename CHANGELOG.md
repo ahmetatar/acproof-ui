@@ -6,6 +6,8 @@ the fw-ui plugin, are in the git history.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-20
+
 ### Added
 
 - Design snapshots from Penpot: `web-e2e.md`, the ui skill and the notes take a Penpot board as they take a Figma
