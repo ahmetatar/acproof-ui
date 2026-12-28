@@ -6,6 +6,8 @@ the fw-ui plugin, are in the git history.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
 ### Changed
 
 - `web-e2e.md` asks for `@acproof/ui-verify` 0.8.0 or later, whose snapshots (format version 3) say what of the design
