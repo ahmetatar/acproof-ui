@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { makeRepo, specText } from './acproof.js';
@@ -28,7 +29,7 @@ describe('the ui extension', () => {
     repo.acproof(['ext', 'add', 'ui']);
     assert.match(repo.acproof(['notes', 'evaluator']).out, /^## The ui extension\n\nThe product has screens\./);
     for (const name of ['setup', 'spec', 'spec-reviewer']) assert.match(repo.acproof(['notes', name]).out, /^## The ui extension\n\n/, name);
-    assert.equal(repo.acproof(['notes', 'implement']).out, 'No extension this project uses adds to implement.\n');
+    assert.match(repo.acproof(['notes', 'implement']).out, /before acproof verify.*npx ui-verify review --url .*acproof check fails a built feature without it/);
   });
 
   it('tells spec, spec-reviewer and the evaluator about design snapshots', () => {
@@ -41,13 +42,22 @@ describe('the ui extension', () => {
 
 describe('design snapshots in a spec', () => {
   // A snapshot ui-verify wrote from a real Figma file (ui-verify's test/fixtures/snapshots/login-desktop.recorded.json).
-  const SNAPSHOT = readFileSync(new URL('./fixtures/login-desktop.json', import.meta.url), 'utf8');
+  // It has eight elements, and lists two texts, Forgot and Sign up, as uncovered.
+  const WHOLE = readFileSync(new URL('./fixtures/login-desktop.json', import.meta.url), 'utf8');
+  /** The same with only these elements and nothing uncovered. */
+  const only = (...ids) => {
+    const snapshot = JSON.parse(WHOLE);
+    return JSON.stringify({ ...snapshot, elements: Object.fromEntries(ids.map((id) => [id, snapshot.elements[id]])), uncovered: [] });
+  };
+  const SNAPSHOT = only('login-card', 'login-button');
   const PATH = 'tests/login/design/desktop.json';
+  const IMAGE = 'tests/login/design/desktop.png';
   let repo;
   beforeEach(() => {
     repo = makeRepo();
     repo.acproof(['ext', 'add', 'ui']);
     repo.write(PATH, SNAPSHOT);
+    repo.write(IMAGE, 'png');
   });
   afterEach(() => repo.cleanup());
 
@@ -126,6 +136,7 @@ describe('design snapshots in a spec', () => {
   });
 
   it('takes as ids only plain names after the path, on its line, in Contracts', () => {
+    repo.write(PATH, only('login-card', 'email-field'));
     const contracts = [
       `**Design:** \`${PATH}\`: \`login-card\` in \`color.accent.default\`, \`GET /login\``, // a token, a route: not ids
       '',
@@ -140,20 +151,113 @@ describe('design snapshots in a spec', () => {
   });
 
   it('checks every snapshot the section names, each against its own ids', () => {
-    repo.write('tests/login/design/mobile.json', JSON.stringify({ elements: { 'login-card': {} } }));
+    repo.write('tests/login/design/mobile.json', only('login-card'));
+    repo.write('tests/login/design/mobile.png', 'png');
+    repo.write(PATH, only('login-button'));
     const r = lint(`- \`${PATH}\`: \`login-button\`\n- \`tests/login/design/mobile.json\`: \`login-card\`, \`login-button\``);
     assert.equal(r.code, 1);
     assert.match(r.err, /15:51 checks `login-button` against `tests\/login\/design\/mobile\.json`/);
     assert.doesNotMatch(r.err, /desktop\.json/);
   });
 
-  it('takes a version 2 snapshot from Penpot as it takes a Figma one', () => {
+  it('takes a snapshot from Penpot as it takes a Figma one', () => {
     // ui-verify's test/fixtures/snapshots/penpot-login-desktop.recorded.json, read from a real Penpot board.
-    repo.write(PATH, readFileSync(new URL('./fixtures/penpot-login-desktop.json', import.meta.url), 'utf8'));
-    assert.equal(lint(`**Design:** \`${PATH}\`: \`login-card\`, \`login-button\``).code, 0);
+    const penpot = JSON.parse(readFileSync(new URL('./fixtures/penpot-login-desktop.json', import.meta.url), 'utf8'));
+    repo.write(PATH, JSON.stringify(penpot));
+    const all = Object.keys(penpot.elements).map((id) => `\`${id}\``).join(', ');
+    const clean = lint(`- **Design:** \`${PATH}\`: ${all}\n- **Not checked:** \`${PATH}\`: \`Forgot\`, \`${penpot.uncovered[0].nodeId}\`: other features' links`);
+    assert.equal(clean.code, 0, clean.out + clean.err);
     const r = lint(`**Design:** \`${PATH}\`: \`signup-button\``);
     assert.equal(r.code, 1);
     assert.match(r.err, /checks `signup-button` against `tests\/login\/design\/desktop\.json`, which does not have it/);
+  });
+
+  describe('what of the design nothing checks', () => {
+    const ALL = Object.keys(JSON.parse(WHOLE).elements).map((id) => `\`${id}\``).join(', ');
+    const DESIGN = `- **Design:** \`${PATH}\`: ${ALL}`;
+    beforeEach(() => repo.write(PATH, WHOLE));
+
+    it('fails a layer the snapshot lists as uncovered, until a line says why', () => {
+      const r = lint(DESIGN);
+      assert.equal(r.code, 1);
+      assert.match(r.err, /14:15 names the design snapshot `tests\/login\/design\/desktop\.json`, which shows what nothing checks: text `Forgot` \(1:14\), text `Sign up` \(1:15\)\. Name each layer/);
+      assert.match(lint(`${DESIGN}\n- **Not checked:** \`${PATH}\`: \`Forgot\`: another feature's link`).err, /nothing checks: text `Sign up` \(1:15\)\. Name/);
+      const clean = lint(`${DESIGN}\n- **Not checked:** \`${PATH}\`: \`Forgot\`, \`1:15\`: other features' links`);
+      assert.equal(clean.code, 0, clean.err);
+    });
+
+    it('fails such a line with no reason, no layer, an unknown layer, or a snapshot no Design line names', () => {
+      const err = (line) => lint(`${DESIGN}\n- **Not checked:** ${line}`).err;
+      assert.match(err(`\`${PATH}\`: \`Forgot\`, \`Sign up\``), /15:\d+ gives no reason why the layers of/);
+      assert.match(err(`\`${PATH}\`: \`Forgot\`, \`Sign up\`: -`), /gives no reason why/);
+      assert.match(err(`\`${PATH}\`: because the links are elsewhere`), /names no layer of .* that is not checked/);
+      assert.match(err(`\`${PATH}\`: \`Divider\`: decoration`), /says `Divider` of .* is not checked, which the snapshot does not list as uncovered/);
+      assert.match(err('`tests/login/design/mobile.json`: `Divider`: decoration'), /says what is not checked of `tests\/login\/design\/mobile\.json`, which no Design line names/);
+    });
+
+    it('asks for the node id of a layer whose name several have', () => {
+      const snapshot = JSON.parse(WHOLE);
+      snapshot.uncovered = [{ nodeId: '2:1', name: 'Vector', kind: 'graphic' }, { nodeId: '2:2', name: 'Vector', kind: 'graphic' }];
+      repo.write(PATH, JSON.stringify(snapshot));
+      assert.match(lint(`${DESIGN}\n- **Not checked:** \`${PATH}\`: \`Vector\`: decoration`).err, /2 layers have that name: use their node ids \(`2:1`, `2:2`\)/);
+      const clean = lint(`${DESIGN}\n- **Not checked:** \`${PATH}\`: \`2:1\`, \`2:2\`: decoration`);
+      assert.equal(clean.code, 0, clean.err);
+    });
+
+    it('fails an element of the snapshot no Design line checks; several lines count together', () => {
+      repo.write(PATH, SNAPSHOT);
+      assert.match(lint(`**Design:** \`${PATH}\`: \`login-card\``).err, /14:13 leaves out elements `tests\/login\/design\/desktop\.json` has: `login-button` \(check them/);
+      assert.equal(lint(`- \`${PATH}\`: \`login-card\`\n- \`${PATH}\`: \`login-button\``).code, 0);
+    });
+
+    it('fails a snapshot of an earlier format, and one without its render', () => {
+      repo.write(PATH, JSON.stringify({ ...JSON.parse(SNAPSHOT), version: 2 }));
+      const design = `**Design:** \`${PATH}\`: \`login-card\`, \`login-button\``;
+      assert.match(lint(design).err, /does not say what of the design it leaves out \(format version 2\): take it again with @acproof\/ui-verify 0\.8\.0 or later/);
+      repo.write(PATH, SNAPSHOT);
+      repo.rm(IMAGE);
+      assert.match(lint(design).err, /without the frame's render beside it, `tests\/login\/design\/desktop\.png`/);
+    });
+  });
+
+  describe('the review image of a built screen (acproof check)', () => {
+    const REVIEW = 'docs/features/login/review/desktop';
+    const sha = (text) => createHash('sha256').update(text).digest('hex');
+    /** acproof check's problems with review images. */
+    const problems = () => {
+      const r = repo.acproof(['check']);
+      return (r.out + r.err).split('\n').filter((l) => l.includes('ui: login:')).join('\n');
+    };
+    const record = (fields = {}) => JSON.stringify({ version: 1, snapshot: sha(SNAPSHOT), design: sha('png'), page: sha('page'), image: sha('both'), ...fields });
+    beforeEach(() => {
+      repo.write('docs/features/login/spec.md', specText('login', { contracts: `**Design:** \`${PATH}\`: \`login-card\`, \`login-button\`` }));
+      repo.write('docs/features/login/report.json', '{}');
+    });
+
+    it('is missing', () => {
+      assert.match(problems(), /no review image of `tests\/login\/design\/desktop\.json` for the human to approve \(docs\/features\/login\/review\/desktop\.png and \.json\): ui-verify review --snapshot/);
+    });
+
+    it('is not asked for before the feature is verified, nor of a snapshot from before it', () => {
+      repo.rm('docs/features/login/report.json');
+      assert.equal(problems(), '');
+      repo.write('docs/features/login/report.json', '{}');
+      repo.write(PATH, JSON.stringify({ ...JSON.parse(SNAPSHOT), version: 2 }));
+      assert.equal(problems(), '');
+    });
+
+    it('is fine while it shows this design, and not once either changes', () => {
+      repo.write(`${REVIEW}.png`, 'both');
+      repo.write(`${REVIEW}.json`, record());
+      assert.equal(problems(), '');
+      repo.write(IMAGE, 'another render');
+      assert.match(problems(), /shows an earlier design than/);
+      repo.write(IMAGE, 'png');
+      repo.write(`${REVIEW}.png`, 'touched up');
+      assert.match(problems(), /is not the image docs\/features\/login\/review\/desktop\.json records/);
+      repo.write(`${REVIEW}.json`, 'no json');
+      assert.match(problems(), /is not valid JSON/);
+    });
   });
 
   it('leaves a project without the ui extension alone', () => {

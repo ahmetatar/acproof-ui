@@ -88,9 +88,9 @@ them.
 ## Design snapshots
 
 When the product has a Figma or Penpot design, the AC tests check its screens against it with
-[ui-verify](https://github.com/ahmetatar/ui-verify): `@acproof/ui-verify` 0.7.0 or later is a devDependency at an exact
-version (`npm install --save-dev --save-exact @acproof/ui-verify`). Snapshots are format version 2, which versions
-before 0.7.0 refuse.
+[ui-verify](https://github.com/ahmetatar/ui-verify): `@acproof/ui-verify` 0.8.0 or later is a devDependency at an exact
+version (`npm install --save-dev --save-exact @acproof/ui-verify`). Snapshots are format version 3; it
+refuses earlier ones.
 
 - One frame (Figma) or board (Penpot) per viewport. Each element an AC checks has the marker `#<test id>` in its layer
   name (`Primary CTA #login-button`): the same id as its `data-testid` and the spec's Contracts.
@@ -102,11 +102,22 @@ before 0.7.0 refuse.
     (`PENPOT_URL` for a self-hosted instance when ids are given without `--link`). Colors carry the Penpot tokens
     applied to them; `--tokens` is Figma's only.
 
-  It is inside the test root, so `acproof approve` locks it with the tests. The token is only on that machine; never
+  The frame's render lies beside it, `design/<frame>.png`: `FIGMA_TOKEN=… npx ui-verify figma image --file <key>
+  --node <frame id> --out <that path>`; from Penpot, the board exported as a PNG by hand (its API renders none for a
+  token).
+
+  Both are inside the test root, so `acproof approve` locks them with the tests. The token is only on that machine; never
   in the repository, and CI has none (the tests read the snapshot, never the design tool).
 - Contracts names it with the ids checked against it, one line per frame:
   ``- **Design:** `e2e/acceptance/login/design/desktop.json`: `login-card`, `login-button` ``. `acproof lint` fails
-  one that does not exist, is outside the test roots, or lacks one of those ids.
+  one that does not exist, is outside the test roots, lacks one of those ids, or has an element no Design line names.
+- The snapshot lists as `uncovered` the texts, images and icons of the frame that no named layer stands for (the command
+  prints them; a named card does not stand for an unnamed title in it). `acproof lint` fails until each has a marker, or
+  a line in Contracts says why it is not checked, with its layer name, or its node id when several share the name:
+  ``- **Not checked:** `e2e/acceptance/login/design/desktop.json`: `Forgot`, `12:42`: links of the next feature``. Of a
+  list's repeated component only one row is read.
+- A state the design draws (hover, error, dark, mobile) is a frame and a snapshot of its own; the test brings the page
+  into that state first.
 - The AC's test sets the frame's viewport and checks the snapshot:
 
 ```ts
@@ -124,8 +135,22 @@ test('the login screen matches the design', async ({ page }) => {
 The path is from the project folder, where the Run starts Playwright. A failure is a measured difference
 (`login-button box.width: 180, expected 160 ±3 (20 off)`); what ui-verify cannot read fails as inconclusive, so the
 test narrows it with `skip` (an image fill) rather than leaving it out; an overlap the design means goes in
-`expectNoLayoutDefects`'s `allowOverlap`. The design changed: a new snapshot is a change
+`expectNoLayoutDefects`'s `allowOverlap`, and an element it covers with something unnamed in `allowCovered`. The design changed: a new snapshot is a change
 to the approved tests, as any test change is.
+
+### The review image
+
+No check says whether a screen looks right, or shows the right icon or picture: the human does, in the pull request. Once
+the screen is built and before `acproof verify`, with the app running:
+
+`npx ui-verify review --url <the screen's URL> --snapshot <design/frame.json> --design <design/frame.png> --out
+docs/features/<feature>/review/<frame>.png` (the project's features folder)
+
+writes the design and the page side by side, and a record beside it. Commit both. While neither side changes it leaves
+them alone, so the human is asked again only for a screen that changed; `acproof check` fails a built feature whose image
+is missing or shows an earlier design. The page must look the same on every run: fixed seed data, no clock. A screen
+behind a login or other steps: a script that opens it at the frame's size and calls `writeReview(page, { snapshot, design,
+out })` from `@acproof/ui-verify`.
 
 ## REFERENCES.md
 
