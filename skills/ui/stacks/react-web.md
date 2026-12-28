@@ -63,7 +63,7 @@ npm test
 
 The e2e layer, with `<port>` `4173` and `<serve>` `npm run dev -- --port 4173 --strictPort --bypass-lock`:
 `--bypass-lock` lets the tests' dev server run beside the one Start runs (Vite refuses a second one in the same
-project without it). `testRoots`, `runTarget`, `watchPaths`, `regression`, the Run and its exit codes:
+project without it). `testRoots`, `runTarget`, `watchPaths`, `regression`, `retest`, the Run and its exit codes:
 `web-e2e.md`.
 
 ## REFERENCES.md

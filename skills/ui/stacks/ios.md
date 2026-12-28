@@ -8,6 +8,8 @@ App name, bundle id prefix, minimum iOS version, data store (SwiftData or none),
 - Native only (recommended): every e2e AC is an XCUITest; the evaluator runs it and looks at screenshots.
 - Native plus XcodeBuildMCP: the evaluator can also read the screen and tap and type through the app without a test. A third-party npm package, simulator only.
 
+Whether CI has a macOS runner (recommended: GitHub's `macos-latest`): it decides `retest` (Gates) and `--rerun`.
+
 ## Tools
 
 Only what ships with Xcode; the evaluator uses the same tools, plus XcodeBuildMCP if the human chose it.
@@ -60,7 +62,7 @@ xcrun swift-format lint --strict --recursive <App> <App>Tests <App>UITests
 xcodebuild test -project <App>.xcodeproj -scheme <App> -destination 'platform=iOS Simulator,name=<sim>' -only-testing:<App>Tests -quiet
 ```
 
-`testRoots`: `["<App>Tests", "<App>AcceptanceTests", "<App>UITests"]`. `regression`: `[]`.
+`testRoots`: `["<App>Tests", "<App>AcceptanceTests", "<App>UITests"]`. `regression`: `[]`. `retest`: `[]` with a macOS runner in CI, else every AC type CI cannot run (`["e2e", "integration", "unit"]` with none).
 
 The gates run only `<App>Tests`, never an AC test: an approved feature's AC tests fail until it is built, and a gate that ran them would fail every other feature too (`acproof approve` refuses such a gate). A unit or integration AC's Run is `xcodebuild test ... -only-testing:<App>AcceptanceTests/<Suite>/<test>`. Simulator runs are slow, so `regression` stays `[]` and CI runs every AC test, each AC's Run, on a macOS runner (`runs-on: macos-latest`, which also has `xcodebuild` for the gates). Split the e2e ones into four parallel parts (README, "Parallel CI parts") once they outgrow one job.
 

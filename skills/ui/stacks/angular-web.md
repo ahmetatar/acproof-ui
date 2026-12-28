@@ -60,7 +60,7 @@ npx ng test --watch=false
 ```
 
 The e2e layer, with `<port>` `4300` and `<serve>` `npm start -- --port 4300`. `ng serve` runs beside the one Start
-runs. `testRoots`, `runTarget`, `watchPaths`, `regression`, the Run and its exit codes: `web-e2e.md`.
+runs. `testRoots`, `runTarget`, `watchPaths`, `regression`, `retest`, the Run and its exit codes: `web-e2e.md`.
 
 ## REFERENCES.md
 

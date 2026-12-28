@@ -64,7 +64,7 @@ npm test
 ```
 
 The e2e layer, with `<port>` `3100` and `<serve>` `npm run dev -- --port 3100`. `testRoots`, `runTarget`,
-`watchPaths`, `regression`, the Run and its exit codes: `web-e2e.md`.
+`watchPaths`, `regression`, `retest`, the Run and its exit codes: `web-e2e.md`.
 
 `next dev` runs once per project folder: while Start's server runs, an AC test's Run fails (exit 1, Next names the
 running server's PID). Stop it before running an AC test.

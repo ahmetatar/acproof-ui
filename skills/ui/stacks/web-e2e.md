@@ -73,7 +73,7 @@ export default class StrictReporter implements Reporter {
 ## Gates and AC tests
 
 `@playwright/test` is a devDependency at an exact version. `testRoots`: `["e2e"]`. `runTarget`: `"{path}"`.
-`watchPaths`: `[]`. `regression`: `[]` (CI runs the done features' AC tests).
+`watchPaths`: `[]`. `regression`: `[]` (CI runs the done features' AC tests). `retest`: `[]` (CI runs every AC type).
 
 An AC's Run is `node_modules/.bin/playwright test -c e2e/playwright.config.ts e2e/acceptance/<feature>/<name>.spec.ts`.
 It calls the binary, not `npx` or an npm script, so no `package.json` script or `.npmrc` stands in for it. A

@@ -6,6 +6,11 @@ the fw-ui plugin, are in the git history.
 
 ## [Unreleased]
 
+### Added
+
+- The stack contracts give `retest` (acproof 2.3 or later): `[]` where CI runs every AC type; for iOS, setup asks whether
+  CI has a macOS runner.
+
 ## [2.3.0] - 2026-12-28
 
 ### Changed
